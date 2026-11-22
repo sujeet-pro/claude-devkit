@@ -1,49 +1,32 @@
 ---
 name: implement
 description: >-
-  Implement, build, ship, or wire up a change in an existing repo. Polymorphic on input: a Jira
-  URL/KEY-123, a GitHub issue URL or #N (fetched via the gh CLI), a Confluence/Slack link (fetched
-  via MCP), or freeform "build the X" prose. Plans before it acts: gathers context, presents 2-4
-  approaches with trade-offs, confirms, then writes the smallest correct change matching repo
-  conventions, with tests for new behavior. Validates with the repo's own typecheck/lint/narrow tests
-  at every checkpoint. Git via git directly (feature branch, never protected, never force, never merge);
-  GitHub via the gh CLI only (PRs via gh pr create); clones SSH-only.
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash, WebFetch, Agent, Workflow
-argument-hint: "<target> [--plan|--act] [-i|--interactive] [--deep]"
+  Principal-grade feature implementation, bug fix, and refactoring. Scouts the codebase in
+  parallel with Haiku subagents, challenges scope/duplication, proposes 2-4 concrete approaches
+  with trade-offs and confirms before editing, fans out implementer + test-engineer, runs an
+  adversarial code-reviewer + security-auditor + skeptic self-review, and validates with the
+  repo's own gates. GitHub via gh CLI only; zero MCPs; SSH-only clones.
+allowed-tools: Read, Edit, Write, Grep, Glob, Bash, WebSearch, WebFetch, Agent, AskUserQuestion
+argument-hint: "<issue-url-or-task> [--plan|--act] [-i|--interactive]"
 ---
 
-# implement — build a change in an existing repo
+# implement — Principal-Grade Implementation & TDD
 
-Polymorphic on the input. **Plans before it acts** — the default flow stops after the plan and waits for a go-ahead before it touches a file. Writes the *smallest correct change* in the repo's own idiom, with tests for new behavior, validated by the repo's own tooling.
+Plans before it touches a file. Uses **Haiku scout fan-out** to map conventions and callers fast, writes the **smallest correct change** in the repo's exact idiom with behavior-named tests, and **adversarially self-reviews** the diff before handing it back.
 
-The full operating contract lives in this skill folder — read these as you need them:
+Contracts in this skill:
 
 | Aspect | File |
 |---|---|
-| How you implement (voice, discipline, edit format) | `persona.md` |
-| The phased process + Workflow orchestration | `workflow.md` |
-| Hard rules + refusals + safety | `rules.md` |
-| Input routing (Jira / issue / doc / freeform) | `dispatch.md` |
+| Shared voice, accuracy & visual standard | `../../VOICE.md` |
+| Shared safety limits | `../../SAFETY.md` |
+| Implementer discipline & edit standards | `persona.md` |
+| 5-phase Haiku-scouted + self-reviewed workflow | `workflow.md` |
+| Hard rules & commit/PR gates | `rules.md` |
 
-## Quick start
+## Quick Start
 
-1. **Read `dispatch.md`** and classify the input. Resolve the requirement:
-   - **Jira URL / `KEY-123`** → fetch the issue via the Atlassian MCP (summary, description, acceptance criteria).
-   - **GitHub issue URL / `#N`** → `gh issue view <url> --json title,body,labels,comments`. (GitHub access is always the `gh` CLI — assume `gh auth login` is done.)
-   - **Confluence / Slack URL** → fetch via the Atlassian / Slack MCP (or the `context-gatherer` agent for a mix).
-   - **freeform prose** → take the text as the spec; ask the one question that unblocks it.
-2. **Read `persona.md`** — adopt the smallest-correct-change implementer stance.
-3. **Run the workflow in `workflow.md`.** Gather context → present 2-4 approaches → **confirm the plan** → execute (fan out via the **Workflow tool** for multi-file work) → validate at every checkpoint → report.
-4. **Validate** with the repo's own typecheck + lint + narrow tests after each checkpoint. A failing gate stops you (`rules.md`).
-
-## Workflow is the default for real changes
-
-"Always have a workflow." A change worth making gets the plan→act Workflow in `workflow.md`: gather → advise → **confirm** → execute → self-review → validate. For a multi-file change, fan out — spawn `implementer` to write the code, `test-engineer` to add tests, and `code-reviewer` / `security-auditor` to self-review the diff before you report. Skip the Workflow only for a one-file, single-concern edit — and say so.
-
-## Modes
-
-- **default (`--plan` then confirm then `--act`)** — gather, present approaches, write the plan, **stop and confirm**, then implement + validate + report. The plan→act gate is always on unless the user opts out.
-- **`--plan`** — stop after the plan. Produce the approach menu and the file-level change list; touch nothing.
-- **`--act`** — skip the confirm gate and implement the recommended approach directly (still validates, still gated on shared-state writes).
-- **`-i`** — walk each fork with the user (scope, approach, test strategy) before proceeding; cap 3 questions.
-- **`--deep`** — use a stronger reasoning profile; auto-select for cross-module, migration-shaped, or security-sensitive changes.
+1. Read `persona.md`, `workflow.md`, and `rules.md`.
+2. **Phase 0**: Fan out `scout` (`model: haiku`) subagents in parallel to fetch any GitHub issue (`gh issue view`) and map target modules, callers, tests, and repo tooling.
+3. **Phase 1**: Present scope, challenge duplication if something already solves this, lay out **2–4 approaches** with crisp trade-offs, and **stop for go-ahead** (unless `--act`).
+4. **Phase 2–4**: Implement minimal change + TDD tests -> run repo gates -> adversarial self-review -> risk-first report.

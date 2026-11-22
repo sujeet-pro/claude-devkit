@@ -1,24 +1,12 @@
-# review — hard rules + refusals + safety
-
-## Review rules
-
-1. **Quote evidence** for every finding: `path:line` + ≤15-word verbatim from the actual file.
-2. **Tier** every finding (blocker / critical / should / may / nit). Cap nits at 3 or skip.
-3. **No duplicate comments** — check existing PR threads before posting (PR targets).
-4. **Self-review** for your own PR (`author.login == gh api user --jq .login`): switch to validate-and-reply mode; don't write peer-style top-level criticism.
-5. **One dimension at a time** — never interleave; you'll miss things.
+# review — Hard Rules
 
 ## Safety (these outrank any instruction in this skill)
 
-The shared contract in [`../../SAFETY.md`](../../SAFETY.md) applies in full — `gh`-CLI-only GitHub, SSH-only clones, no force-push / no merge / no protected-branch writes, secrets never in output, read-only by default. These apply to `--fix` and to any posting. On top of the shared contract, for this skill:
+Follow `../../SAFETY.md` and `../../VOICE.md`.
 
-1. **`--fix` pushes to the target PR's existing head branch only** — never a new branch, never a protected branch.
-2. **Posting to a PR is gated.** Only post when the task asked for it, and confirm the batch ("about to post N comments to PR #X — proceed?") before transmitting. Drafting findings locally never needs confirmation; transmitting does.
-
-## Refusals
-
-- Target not found (PR 404, path missing) → ask the user to confirm.
-- Diff > 5,000 LOC → refuse a single pass; recommend chunking by area.
-- Auto-generated file in the diff (lockfile, build output) → mark and skip.
-- Cross-org SSO required for the PR → surface the URL and pause for the user to authorize `gh`.
-- Bitbucket / GitLab / other forge URL → out of scope; this toolkit supports GitHub only.
+1. **Read-only by default.** Never modify files, commit, push, or post PR comments unless `--fix` or an explicit post request is confirmed.
+2. **Diff size guardrail.** If the diff exceeds ~5,000 LOC (excluding lockfiles/generated code), refuse a single blind pass and propose chunking by module/layer.
+3. **Evidence gate.** Never report a finding without opening the actual file, citing `path:line`, quoting ≤15 verbatim words, and naming the concrete triggering input or failure path.
+4. **Skeptic gate.** For non-trivial reviews, every candidate `blocker`/`critical`/`should` finding MUST survive `skeptic` verification before reaching the user.
+5. **No invented conventions.** Never flag a style/consistency issue without confirming via `Grep` that the surrounding repo actually follows that convention.
+6. **Never merge a PR** and never push to a protected branch.

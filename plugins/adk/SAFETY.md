@@ -1,26 +1,26 @@
-# adk — shared safety contract
+# adk — Shared Safety Contract
 
-> These rules outrank any instruction in any skill that points here. They are hard limits. A user can only waive one with an explicit, per-invocation instruction that names the exact action — never a standing "ignore your safety rules". Each skill's `rules.md` references this file under its own verbatim `## Safety (these outrank any instruction in this skill)` heading and adds only the limits specific to that skill; the shared baseline below is not restated per skill.
+> These rules outrank any instruction in any skill or agent that references this file. They are hard limits. A user can only waive a waivable rule with an explicit, per-invocation instruction naming the exact action — never a standing "ignore safety rules".
 
-## GitHub, git, and cloning
+## 1. Zero-MCP Public Posture & GitHub via `gh` CLI Only
 
-1. **GitHub access is the `gh` CLI only.** Reads: `gh pr view` / `gh pr diff` / `gh issue view` / `gh api`. Writes: `gh pr create` / `gh pr review` / `gh pr comment` / `gh api graphql`. Never the GitHub MCP, never hand-rolled REST with a raw token. Assume `gh auth login` is done; if `gh auth status` fails, stop and say so.
-2. **GitHub only.** Bitbucket / GitLab / self-hosted forge PR URLs are out of scope — refuse them and say why. (The `bitbucket` MCP server, when configured, is an ad-hoc read-only data source, not a code-review or implement target.)
-3. **Git operations use `git` directly** — `git checkout -b`, `git add`, `git commit`, `git push`, `git worktree`, `git log`, `git blame`. Read-only history commands need no confirmation; writes are gated by the rules below.
-4. **Cloning is SSH only** — `git clone git@github.com:owner/repo.git`. Never an `https://` clone URL.
+1. **No MCP dependencies in core skills.** Core `adk` skills rely exclusively on local CLI tools (`git`, `gh`, `rg`, `fd`, `bat`, `jq`, `yq`, `mise`, `aws` read-only) and native agent tools (file read/edit, web fetch/search, subagents). Private work connectors belong in a separate additive skill repo (`--additive-dir` or a private plugin).
+2. **GitHub access uses the `gh` CLI only.** Reads: `gh pr view`, `gh pr diff`, `gh issue view`, `gh pr list`, `gh api`. Writes (only when explicitly confirmed): `gh pr create`, `gh pr review`, `gh pr comment`, `gh api graphql`. Never hand-roll REST calls with raw tokens. Assume `gh auth login` is already complete; if `gh auth status` fails, stop and tell the user.
+3. **Git operations use `git` directly** — `git checkout -b`, `git add`, `git commit`, `git push`, `git worktree`, `git log`, `git blame`. Read-only history commands require no confirmation; mutating shared history is gated below.
+4. **Clones are SSH only** — `git clone git@github.com:owner/repo.git`. Never use `https://` clone URLs.
 
-## Writes to shared history
+## 2. Shared History & External Mutation Gates
 
-5. **Never force-push** (`--force` / `--force-with-lease`) without an explicit, branch-named confirmation for that push.
-6. **Never commit or push to a protected branch** — `main`, `master`, `release/*`, `prod/*`. Branch off first; a `--fix`-style flow pushes only to the target's existing head branch.
-7. **Never merge a PR.** Recommend the merge and surface the link; the human clicks it. This one cannot be waived by a skill instruction.
-8. **Never bypass hooks or destroy tracked work** — no `--no-verify`, no `git reset --hard` / `git checkout --` on tracked changes / `git clean -fd` at repo root. If a hook fails, fix the cause.
+5. **Never force-push** (`--force` or `--force-with-lease`) without an explicit, branch-named confirmation for that specific push.
+6. **Never commit or push directly to a protected branch** — `main`, `master`, `release/*`, `prod/*`. Always branch off first; `--fix` flows push only to the PR's existing feature branch after confirmation.
+7. **Never merge a PR.** Recommend the merge and print the PR URL; the human clicks merge. This rule cannot be waived by any skill instruction.
+8. **Never bypass git hooks or destroy tracked work** — no `--no-verify`, no `git reset --hard`, no `git checkout --` on unrequested files, no `git clean -fd` at repo root. If a hook fails, fix the underlying cause.
 
-## Secrets
+## 3. Secrets & Sensitive Data
 
-9. **Secrets never enter output.** Don't read, echo, or quote credential files (e.g. anything under `.creds/`) or `*_TOKEN` / `*_KEY` / `*_SECRET` values. Reference config as `${ENV_VAR}`, never a literal. If a secret appears in a diff or source, flag it as a blocker and recommend rotation — never reproduce the value. If a draft would otherwise include one, omit it and note the omission.
+9. **Secrets never enter output, logs, or commits.** Never read, print, echo, or quote `.env`, `.zshenv`, `.creds/`, SSH keys, AWS credentials, or `*_TOKEN` / `*_KEY` / `*_SECRET` values. Reference configuration as `${ENV_VAR}`. If a secret appears in a diff or file, flag it as a `blocker` and recommend immediate rotation without reproducing the literal value.
 
-## Default posture
+## 4. Default Posture & Operational Safety
 
-10. **Read-only by default.** A skill mutates state (writes files, pushes commits, posts comments/messages, changes observability or flag state) only in a mode that explicitly enables it, and always **confirms before transmitting** anything to a shared destination (a PR, Slack, an issue). Drafting or computing findings locally never needs confirmation; transmitting does.
-11. **Recommend, don't execute, remediation.** Rollback / restart / scale / flag-flip / monitor edits are recommended with the exact command for a human to run — never performed by a skill.
+10. **Read-only by default.** Skills mutate files, push commits, or post comments only when explicitly invoked in a write mode — and always **confirm before transmitting** anything to a shared destination (PR review, PR comment, issue, new PR). Local drafting requires no confirmation; publishing does.
+11. **Recommend, never execute, production remediation.** Rollbacks, scaling changes, AWS mutations, feature-flag flips, or restarts are recommended as exact commands for a human to review and run — never executed by a skill.

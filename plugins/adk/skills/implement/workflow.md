@@ -1,43 +1,41 @@
-# implement — workflow
+# implement — 5-Phase Workflow
 
-Five phases. The default flow stops at the Phase 1 → Phase 2 boundary and waits for a go-ahead. `--plan` stops after Phase 1; `--act` skips the confirm gate. The phased process is the contract; the **Workflow tool** drives the heavy execution + self-review.
+## Phase 0 — Parallel Scout (Haiku Fan-Out)
 
-## Phase 0 — gather
+Fan out independent `scout` (`model: haiku`) subagents in parallel:
+1. **Requirement scout**: If a GitHub issue/PR URL or `#N` is referenced, fetch via `gh issue view` / `gh pr view`.
+2. **Codebase map scout**: Locate target files, callers/consumers, shared types/interfaces, and existing tests using `rg` / `fd`.
+3. **Tooling & convention scout**: Read `CLAUDE.md` / `AGENTS.md`, build/lint/test manifests (`package.json`, `pyproject.toml`, `go.mod`, `Makefile`), and recent `git log --oneline -n 10` for local style.
+4. *(Optional)* **`researcher` (`model: haiku`)**: If implementing against a specific AWS SDK API, RFC, or external library contract, verify exact semantics and link official docs.
 
-- Classify the input per `dispatch.md` and fetch the requirement (Jira via Atlassian MCP, GitHub issue via `gh issue view`, Confluence/Slack via MCP, freeform = the prose). For a mixed bag of links, fan out the `context-gatherer` agent.
-- Read the repo's conventions: build/test tooling (`package.json`, `pyproject.toml`, `go.mod`, `Makefile`), lint config, `CLAUDE.md`/`AGENTS.md`, and recent commits for commit + code style.
-- **Challenge** if a quick `grep` suggests the feature already exists: "Found X that may already cover this — update it or build new?"
+**Challenge early**: If scouting reveals existing code that already covers most of this, ask *"Found `<path:line>` — extend it or build separate?"*
 
-## Phase 1 — advise + plan
+## Phase 1 — Advise & Plan (Stop & Confirm unless `--act`)
 
-- In `-i` mode, ask up to 3 high-value questions: **scope** (vertical-slice / full / spike), **constraints** (deadline, blocker, reviewer, can't-touch-X), **test strategy** when not derivable. In default mode, pick the recommended default for each and **state the assumptions** so the user can correct.
-- Present **2–4 approaches** with one-line trade-offs each; mark one recommended. Example: vertical-slice (ship happy path now) / full (happy + edge cases + tests) / spike (draft, no tests, early eyes).
-- Write the plan: goal, in/out scope, chosen approach + rationale, file-level change list, risks + mitigations, validators to run, rollback. **Stop and confirm** before editing (unless `--act`).
+- In `-i` mode, ask up to 3 high-leverage questions (scope, constraints, test depth). Otherwise state crisp assumptions.
+- Present **2–4 concrete approaches** in a compact comparison table (trade-offs, blast radius, reversibility) and mark one recommended.
+- Lay out the plan: goal, in/out scope, file-level change list, test cases (happy/boundary/error), risks + rollback, exact local gates to run.
+- **Stop and confirm** before editing (unless `--act`).
 
-## Phase 2 — execute (the Workflow)
+## Phase 2 — Execute (Parallel Specialist Fan-Out)
 
-For a multi-file or non-trivial change, drive a **Workflow**:
+For multi-file or non-trivial changes:
+1. Spawn **`implementer`** to write minimal, anchored edits matching local idioms.
+2. Spawn **`test-engineer`** (in parallel where independent, or immediately after interface settles) to add behavior-named red-to-green tests.
+3. For trivial single-file edits, edit inline directly and state that you skipped subagent fan-out.
 
-1. Spawn the `implementer` agent to write the smallest correct change, reading every file before editing it and matching repo idiom.
-2. Spawn the `test-engineer` agent (in parallel where independent) to add behavior-named tests: happy path + ≥1 boundary + ≥1 error per behavior.
-3. Once code + tests land, spawn `code-reviewer` (and `security-auditor` if the diff touches auth / input / crypto / deps) to **self-review the diff** before you report — adversarially verify any finding before acting on it.
+## Phase 3 — Validate & Adversarial Self-Review
 
-A one-file, single-concern edit may skip the Workflow — edit inline with the Edit tool, then still run the validators. Say you skipped it.
+1. Run the repo's own targeted gates: typecheck, lint, and relevant unit/integration tests. Any failure stops this phase until fixed.
+2. For non-trivial diffs, run a fast **self-review pass** before reporting:
+   - Spawn `code-reviewer` (correctness & edge cases) and `security-auditor` (if touching auth, input parsing, IAM/IaC, crypto, or deps) in parallel.
+   - Pass any candidate finding through `skeptic` to avoid churn; fix real issues cleanly and re-run gates.
 
-Edit discipline: minimal, anchored edits (change the block you mean to change, not the whole file). Read before every write. No drive-by cleanup.
+## Phase 4 — Risk-First Report
 
-## Phase 3 — validate
-
-- Run the repo's own gates on the changed surface: typecheck, lint, and the narrowest relevant tests. Not a full-suite run unless the change is broad.
-- A failing gate **stops the phase** — fix the cause or report; never `--no-verify`, never paper over it.
-- Self-coherence: what shipped matches the plan; explain any deviation.
-
-## Phase 4 — report
-
-- Risk-first summary: blockers / follow-ups first, then what got done (with `file:line`), files touched, files intentionally not touched, what was skipped + why.
-- Suggest next steps: a PR (`gh pr create` on the feature branch), a PR description (`/adk:document --type pr-body`), or a review (`/adk:review .`).
-- **Pushing / opening a PR is gated** (`rules.md`): confirm before any `git push` or `gh pr create`.
-
-## Narrate
-
-State each phase boundary, every auto-defaulted assumption, the approach chosen, each Workflow fan-out, and every validator result. Confirm before any shared-state write. Never go silent for more than a phase.
+Output a crisp, visual summary:
+- **Status**: `ready | needs-follow-up | blocked` + 1-sentence reason.
+- **Changes table**: `File` | `Change & Why`.
+- **Verification**: Exact commands executed and pass/fail counts.
+- **Risks / Follow-ups** (first if any exist).
+- **Next steps**: Suggest branch/commit/PR (`gh pr create` — only after explicit confirmation) or `/adk:review`.

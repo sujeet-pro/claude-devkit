@@ -1,46 +1,30 @@
-# document — workflow
+# document — 5-Phase Workflow
 
-Five phases. The phased process is the contract; the **Workflow tool** drives multi-source synthesis and the completeness critic.
+## Phase 0 — Parallel Scout & Reference Check (Haiku Fan-Out)
 
-## Phase 0 — gather
+Fan out fast read-only subagents in parallel:
+1. **`scout` (`model: haiku`)**: Inspect repo files, configs, tests, git log, and GitHub context (`gh pr view` / `gh issue view`) needed as primary evidence.
+2. **`researcher` (`model: haiku`)**: Verify official external documentation URLs (AWS docs, RFCs, framework specs) for any technical claim cited in the doc.
 
-- Resolve `--type` (or infer it from the intent and state the inference) and `--audience` (default engineer).
-- Pull the evidence the doc will cite:
-  - **repo facts** — Read / Grep / Glob for the code, configs, and tests the doc describes.
-  - **GitHub context** (PR body, issue, commit history) — the `gh` CLI (`gh pr view <url> --json`, `gh issue view`, `gh api`).
-  - **external links** — `WebFetch`; **Jira/Confluence** — Atlassian MCP; **dashboards/data** — only if already provided (this skill does not investigate; see `rules.md`).
-- For a doc spanning multiple systems, fan out the `context-gatherer` agent (one hop per source).
+## Phase 1 — Shape
 
-## Phase 1 — shape
+- Select the artifact contract from `types.md` and audience register from `persona.md`.
+- Plan which 1–2 visuals (Mermaid diagram / decision table) replace walls of prose.
+- In `-i` mode, confirm type + audience + outline before drafting.
 
-- Read `types.md` for the chosen artifact's contract: what to lead with, the length cap, the must-include sections.
-- Pick the single audience voice (`persona.md`) — engineer / pm / exec / mixed. The voice does **not** mix; a "mixed" doc is layered (exec summary up top, engineer detail below), not blended sentence-by-sentence.
-- In `-i` mode, confirm the type + audience + outline before drafting.
+## Phase 2 — Draft
 
-## Phase 2 — draft (Workflow for multi-source docs)
+- Lead with the reader's core question in sentence 1.
+- Cite every non-trivial claim inline (`path:line`, `gh` URL, or clickable official doc URL).
+- Respect the length ceiling in `types.md` — tighten rather than appending a summary.
 
-For a doc that synthesizes more than one system (RCA, ADR weighing alternatives, migration guide across services), drive a **Workflow**:
+## Phase 3 — Anti-Slop & Citation Audit
 
-1. Fan out `context-gatherer` per source + per-section drafting in parallel (each section author gets only the evidence its section needs).
-2. Stitch the sections into the type's structure.
-3. Run a **completeness-critic** pass: "what's missing, what's uncited, what did we assert without evidence, which must-include section is thin?" Its findings become the next revision.
+1. **Slop check**: Remove every filler opener, hollow buzzword (`robust`, `seamless`, `leverage`, etc.), decorative emoji, and redundant transition (same standards as `/adk:unslop`).
+2. **Citation check**: Confirm every `path:line` exists and every URL was verified in this session (flag unverified items as `[Open Question]` or `[Unverified]`).
+3. **Completeness check**: For multi-source docs (ADRs, RCAs, migration guides), verify no must-include section from `types.md` is thin or missing.
 
-A simple single-source doc (commit message, a README section, a small changelog entry) is drafted inline. Say you skipped the Workflow.
+## Phase 4 — Deliver Local Draft
 
-Cite as you write: every non-trivial claim gets a `path:line` or a ≤15-word quoted source. Concrete before abstract.
-
-## Phase 3 — validate
-
-- **Anti-pattern grep** the draft for filler: `in conclusion`, `it's worth noting`, `robust`, `scalable`, `modern`, `enterprise-grade`, decorative emoji headers. Cut or replace each hit with a fact.
-- **Citation check** — every non-trivial claim resolves to a real `path:line` or a real quoted source. No invented paths.
-- **Length cap** — within the type's cap (`types.md`). Over → cut, don't append a summary.
-- **External-quote cap** — no quoted block over 15 words; paraphrase + cite instead.
-
-## Phase 4 — report
-
-- Write the draft to `--write-to <path>` if given, else the type's suggested local path. Report the path and a one-line summary.
-- **This skill never publishes.** It stops at a clean markdown file. Posting to Confluence / Jira / Slack / GitHub is a separate, explicitly-out-of-scope concern (`rules.md`) — tell the user where the draft is and let them publish.
-
-## Narrate
-
-State the type + audience chosen (and any inference), each source gathered, the Workflow fan-out for multi-source docs, and every validator result.
+- Output the finished markdown (and write locally if `--write-to <path>` was requested).
+- Report the file path (if written), length/visual summary, and any open questions needing human input before publishing.

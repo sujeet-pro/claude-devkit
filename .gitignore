@@ -9,12 +9,9 @@
 *.log
 .cache/
 
-# Env files
+# Env / private credentials (never commit secrets)
 .env
 .env.*
-!.env.example
-
-# Live, rendered credential configs (populated from scripts/creds/templates)
 .creds/
 
 # Python tooling (if any local tooling is added)

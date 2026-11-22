@@ -1,0 +1,12 @@
+name: Review GitHub PR
+description: Inspect and review a GitHub PR using gh CLI
+command: gh pr view {{pr_number}} && gh pr diff {{pr_number}}
+arguments:
+  - name: pr_number
+    description: Pull request number or branch name
+    default_value: ""
+author: Agents Devkit
+tags:
+  - git
+  - review
+  - github

@@ -1,0 +1,8 @@
+name: Developer Environment Health Check
+description: Verify status of core developer CLI tools and active runtimes
+command: echo "=== Tools ===" && for cmd in git gh rg fd bat jq yq mise; do printf "%-10s: %s\n" "$cmd" "$(command -v $cmd >/dev/null && echo '✓ installed' || echo '✗ missing')"; done && echo "\n=== Runtimes ===" && mise current
+author: Agents Devkit
+tags:
+  - environment
+  - health
+  - diagnostic

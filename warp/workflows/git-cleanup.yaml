@@ -1,0 +1,7 @@
+name: Git Branch Cleanup
+description: Delete local branches that have been merged into main
+command: git fetch -p && git branch --merged main | grep -v "^\*\|main\|master" | xargs -n 1 -r git branch -d
+author: Agents Devkit
+tags:
+  - git
+  - cleanup
